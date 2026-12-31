@@ -18,7 +18,7 @@
 #
 . ./common.shi
 . ${srcdir}/tests/common.shi
-echo "1..6"
+echo "1..9"
 
 ${MAGICK} -read ${SRCDIR}/rose.pnm info: && echo "ok" || echo "not ok"
 ${MAGICK} ${SRCDIR}/rose.pnm -write info: -exit && echo "ok" || echo "not ok"
@@ -50,4 +50,26 @@ else
   echo "not ok # verbose identification of a decoded image"
 fi
 rm -f read_write_ping_out.ff read_write_ping_trace.txt
+
+# A broken image must not fail the images that are read after it.
+printf 'broken' > read_write_broken_out.png
+${MAGICK} rose: read_write_whole_out.cin
+# Cut off in the pixels, so the reader returns an image and an error.
+dd if=read_write_whole_out.cin of=read_write_short_out.cin bs=2100 count=1 2>/dev/null
+check_images()
+{
+  expected=$1
+  shift
+  actual=`${MONTAGE} "$@" -geometry +0+0 -tile x1 -format '%wx%h' info: \
+    2>/dev/null`
+  [ "X$actual" = "X$expected" ] && echo "ok" || \
+    echo "not ok # $actual, expected $expected"
+}
+check_images 140x46 rose: read_write_broken_out.png rose:
+check_images 140x46 read_write_broken_out.png rose: rose:
+
+# An image with an error of its own is still left out.
+check_images 30x30 read_write_broken_out.png read_write_short_out.cin \
+  -size 30x30 xc:red
+rm -f read_write_broken_out.png read_write_*_out.cin
 :

@@ -1204,10 +1204,31 @@ static Image *ReadImageInternal(const ImageInfo *image_info,
   return(GetFirstImageInList(image));
 }
 
+static Image *ReadImageWithExceptions(const ImageInfo *image_info,
+  const MagickBooleanType postprocess,ExceptionInfo *exception)
+{
+  ExceptionInfo
+    *read_exception;
+
+  Image
+    *image;
+
+  if (exception->severity < ErrorException)
+    return(ReadImageInternal(image_info,postprocess,exception));
+  /*
+    An error of a previous image must not fail this one.
+  */
+  read_exception=AcquireExceptionInfo();
+  image=ReadImageInternal(image_info,postprocess,read_exception);
+  InheritException(exception,read_exception);
+  read_exception=DestroyExceptionInfo(read_exception);
+  return(image);
+}
+
 MagickExport Image *ReadImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
-  return(ReadImageInternal(image_info,MagickTrue,exception));
+  return(ReadImageWithExceptions(image_info,MagickTrue,exception));
 }
 
 /*
@@ -1242,7 +1263,7 @@ MagickExport Image *ReadImage(const ImageInfo *image_info,
 MagickExport Image *ReadImageWithoutPostProcessing(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
-  return(ReadImageInternal(image_info,MagickFalse,exception));
+  return(ReadImageWithExceptions(image_info,MagickFalse,exception));
 }
 
 /*
