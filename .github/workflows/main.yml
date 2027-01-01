@@ -1,8 +1,7 @@
 on:
   push:
     branches:
-    - main
-    - test-msys2
+    - ci-test/**
     tags:
     - '!*'
   pull_request:
@@ -59,7 +58,6 @@ jobs:
 
   build_linux_gcc_pr:
     name: Build Linux Q${{ matrix.quantum }} hdri=${{ matrix.hdri }} (gcc)
-    if: github.event_name == 'pull_request'
     container:
       image: ubuntu:22.04
     runs-on: ubuntu-24.04
